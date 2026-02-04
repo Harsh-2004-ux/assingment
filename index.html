@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Creative Quiz App</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(270deg, #667eea, #764ba2, #ff758c);
+        background-size: 600% 600%;
+        animation: gradientBG 10s ease infinite;
+    }
+
+    @keyframes gradientBG {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    .quiz-container {
+        width: 450px;
+        padding: 25px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+        color: #fff;
+    }
+
+    h2 {
+        margin-bottom: 20px;
+        font-size: 20px;
+    }
+
+    .option {
+        background: rgba(255,255,255,0.25);
+        padding: 12px;
+        margin: 10px 0;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+    }
+
+    .option:hover {
+        background: rgba(255,255,255,0.4);
+        transform: scale(1.03);
+    }
+
+    input[type="radio"] {
+        margin-right: 10px;
+        accent-color: #ffdf6c;
+        cursor: pointer;
+    }
+
+    button {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 30px;
+        background: linear-gradient(45deg, #ffdf6c, #ff9f1c);
+        color: #333;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        margin-top: 20px;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    .result {
+        text-align: center;
+        font-size: 22px;
+    }
+
+    .result button {
+        margin-top: 20px;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="quiz-container">
+    <h2 id="question">Loading...</h2>
+
+    <label class="option">
+        <input type="radio" name="answer">
+        <span id="a_text"></span>
+    </label>
+
+    <label class="option">
+        <input type="radio" name="answer">
+        <span id="b_text"></span>
+    </label>
+
+    <label class="option">
+        <input type="radio" name="answer">
+        <span id="c_text"></span>
+    </label>
+
+    <label class="option">
+        <input type="radio" name="answer">
+        <span id="d_text"></span>
+    </label>
+
+    <button onclick="nextQuestion()">Next ➜</button>
+</div>
+
+<script>
+    let quizData = [];
+    let currentQuestion = 0;
+    let score = 0;
+    let correctAnswer = "";
+
+    const questionEl = document.getElementById("question");
+    const options = document.querySelectorAll(".option input");
+    const texts = [
+        document.getElementById("a_text"),
+        document.getElementById("b_text"),
+        document.getElementById("c_text"),
+        document.getElementById("d_text")
+    ];
+    const quizContainer = document.querySelector(".quiz-container");
+
+    async function fetchQuiz() {
+        const res = await fetch("https://opentdb.com/api.php?amount=5&type=multiple");
+        const data = await res.json();
+        quizData = data.results;
+        loadQuiz();
+    }
+
+    function loadQuiz() {
+        deselect();
+        const q = quizData[currentQuestion];
+        questionEl.innerHTML = q.question;
+
+        let answers = [...q.incorrect_answers, q.correct_answer];
+        answers.sort(() => Math.random() - 0.5);
+
+        texts.forEach((el, i) => el.innerHTML = answers[i]);
+        correctAnswer = q.correct_answer;
+    }
+
+    function deselect() {
+        options.forEach(opt => opt.checked = false);
+    }
+
+    function getSelected() {
+        let ans;
+        options.forEach((opt, i) => {
+            if (opt.checked) ans = texts[i].innerHTML;
+        });
+        return ans;
+    }
+
+    function nextQuestion() {
+        const selected = getSelected();
+        if (!selected) {
+            alert("Pick an option 😄");
+            return;
+        }
+
+        if (selected === correctAnswer) score++;
+
+        currentQuestion++;
+
+        if (currentQuestion < quizData.length) {
+            loadQuiz();
+        } else {
+            quizContainer.innerHTML = `
+                <div class="result">
+                    <h2>🎉 Your Score</h2>
+                    <p>${score} / ${quizData.length}</p>
+                    <button onclick="location.reload()">Play Again 🔄</button>
+                </div>
+            `;
+        }
+    }
+
+    fetchQuiz();
+</script>
+
+</body>
+</html>
